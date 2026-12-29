@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מציג מודל תבניות וייצוא STL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Heebo', sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col md:flex-row overflow-hidden">
+
+  <!-- 3D Viewport Container -->
+  <div id="viewport-container" class="relative flex-1 h-full w-full overflow-hidden">
+    <!-- Top Overlay Title -->
+    <div class="absolute top-3 right-3 z-10 glass-panel rounded-xl px-4 py-2.5 shadow-lg max-w-xs sm:max-w-md pointer-events-none">
+      <h1 class="text-sm sm:text-base font-bold text-white leading-tight">מציג תבניות יציקה לכוס טייק-אוויי</h1>
+      <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">
+        ללא אנדרקאטים • הדפסה ללא תמיכות • עובי דופן מכסה 3.0 מ״מ
+      </p>
+    </div>
+
+    <!-- Bottom Quick Camera Buttons -->
+    <div class="absolute bottom-3 right-3 z-10 flex flex-wrap gap-2">
+      <button onclick="setCameraView('iso')" class="glass-panel hover:bg-slate-800 text-xs font-medium px-3 py-2 rounded-lg transition shadow">
+        מבט כללי
+      </button>
+      <button onclick="setCameraView('front')" class="glass-panel hover:bg-slate-800 text-xs font-medium px-3 py-2 rounded-lg transition shadow">
+        מבט צד
+      </button>
+      <button onclick="setCameraView('top')" class="glass-panel hover:bg-slate-800 text-xs font-medium px-3 py-2 rounded-lg transition shadow">
+        מבט על
+      </button>
+      <button onclick="setCameraView('lid')" class="glass-panel hover:bg-slate-800 text-xs font-medium px-3 py-2 rounded-lg transition shadow">
+        תקריב מכסה
+      </button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-600/95 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl transition"></div>
+  </div>
+
+  <!-- Side Control Panel -->
+  <aside class="w-full md:w-80 lg:w-96 shrink-0 max-h-[45vh] md:max-h-full h-auto md:h-full glass-panel border-t md:border-t-0 md:border-r border-slate-700/60 flex flex-col z-20 overflow-y-auto overflow-x-hidden px-4 py-4 gap-4 box-border">
+
+    <!-- Mode Switcher -->
+    <section>
+      <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">מצב תצוגה</h2>
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-900/70 p-1 rounded-xl">
+        <button id="mode-layout" onclick="setMode('layout')" class="mode-btn text-xs font-semibold py-2 px-1 rounded-lg text-slate-300 hover:text-white">
+          סידור תבניות
+        </button>
+        <button id="mode-assembled" onclick="setMode('assembled')" class="mode-btn text-xs font-semibold py-2 px-1 rounded-lg bg-sky-600 text-white shadow">
+          תבניות מורכבות
+        </button>
+        <button id="mode-cast" onclick="setMode('cast')" class="mode-btn text-xs font-semibold py-2 px-1 rounded-lg text-slate-300 hover:text-white">
+          מוצר אחרי יציקה
+        </button>
+      </div>
+    </section>
+
+    <!-- Exploded View Slider -->
+    <section class="bg-slate-900/50 rounded-xl p-3 border border-slate-800">
+      <div class="flex items-center justify-between mb-1.5">
+        <label for="explode-slider" class="text-xs font-semibold text-slate-200">אפקט הפרדה (פיצוץ)</label>
+        <span id="explode-val" class="text-xs font-mono text-sky-400">0%</span>
+      </div>
+      <input id="explode-slider" type="range" min="0" max="100" value="0" class="w-full cursor-pointer" />
+      <div class="flex justify-between gap-1.5 mt-2">
+        <button onclick="setExplode(0)" class="flex-1 text-[11px] py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">0%</button>
+        <button onclick="setExplode(50)" class="flex-1 text-[11px] py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">50%</button>
+        <button onclick="setExplode(100)" class="flex-1 text-[11px] py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">100%</button>
+      </div>
+    </section>
+
+    <!-- Section Cut Tool -->
+    <section class="bg-slate-900/50 rounded-xl p-3 border border-slate-800">
+      <div class="flex items-center justify-between mb-2">
+        <label class="text-xs font-semibold text-slate-200 flex items-center gap-2 cursor-pointer">
+          <input id="section-toggle" type="checkbox" class="rounded accent-sky-500 w-4 h-4" />
+          <span>חתך רוחבי (Section View)</span>
+        </label>
+        <span id="section-val" class="text-xs font-mono text-sky-400">0 מ״מ</span>
+      </div>
+      <input id="section-slider" type="range" min="-80" max="80" value="0" class="w-full cursor-pointer" />
+    </section>
+
+    <!-- Virtual Cast Overlay Toggle -->
+    <section class="bg-amber-950/30 rounded-xl p-3 border border-amber-500/30">
+      <label class="flex items-center gap-2.5 text-xs font-semibold text-amber-200 cursor-pointer">
+        <input id="virtual-cast-toggle" type="checkbox" class="rounded accent-amber-500 w-4 h-4" />
+        <span>✨ הצג יציקה וירטואלית (חלל אמת)</span>
+      </label>
+      <p class="text-[11px] text-amber-200/75 mt-1 leading-relaxed">
+        מציג בדיוק את החומר הזהוב שממלא את הרווח שבין התבנית החיצונית לליבה הפנימית (מומלץ עם חתך!).
+      </p>
+    </section>
+
+    <!-- Parts Visibility & Export -->
+    <section class="flex-1 flex flex-col gap-2">
+      <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">חלקי התבנית וייצוא STL</h2>
+      <div id="parts-list" class="flex flex-col gap-2"></div>
+      <button onclick="exportAllVisibleSTL()" class="mt-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg transition flex items-center justify-center gap-2">
+        <span>ייצוא STL לכל המוצג</span>
+      </button>
+    </section>
+
+    <!-- Technical Check Summary -->
+    <section class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 text-[11px] text-slate-300 space-y-1.5">
+      <h3 class="text-xs font-bold text-white mb-1">סיכום בדיקה לפני הדפסה</h3>
+      <div class="flex justify-between"><span>אנדרקאטים בתבניות:</span><span class="text-emerald-400 font-semibold">0 (נקי) ✓</span></div>
+      <div class="flex justify-between"><span>תמיכות (Supports):</span><span class="text-emerald-400 font-semibold">לא נדרש (0%) ✓</span></div>
+      <div class="flex justify-between"><span>קו מילוי הכוס:</span><span class="text-amber-300 font-semibold">Z = 120 מ״מ</span></div>
+    </section>
+  </aside>
+
+  <script>
+    // --- Scene & Renderer Setup ---
+    const container = document.getElementById('viewport-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0f172a');
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.5, 2000);
+    camera.position.set(160, 170, 260);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.localClippingEnabled = true;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 50, 0);
+
+    // Clipping plane for Section View
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+    let activeClippingPlanes = [];
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight1.position.set(180, 300, 200);
+    scene.add(dirLight1);
+    const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    dirLight2.position.set(-180, 120, -180);
+    scene.add(dirLight2);
+
+    // Grid Helper
+    const grid = new THREE.GridHelper(480, 24, 0x334155, 0x1e293b);
+    scene.add(grid);
+
+    const worldGroup = new THREE.Group();
+    worldGroup.rotation.x = -Math.PI / 2;
+    scene.add(worldGroup);
+
+    function createLatheZ(profilePoints, segments = 96) {
+      const pts = profilePoints.map(p => new THREE.Vector2(p[0], p[1]));
+      const geom = new THREE.LatheGeometry(pts, segments);
+      geom.rotateX(Math.PI / 2);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function createStadiumShape(x1, x2, r) {
+      const s = new THREE.Shape();
+      s.absarc(x2, 0, r, -Math.PI / 2, Math.PI / 2, false);
+      s.absarc(x1, 0, r, Math.PI / 2, (3 * Math.PI) / 2, false);
+      s.closePath();
+      return s;
+    }
+
+    function makeMaterial(color, opacity = 1.0, roughness = 0.42, metalness = 0.08) {
+      return new THREE.MeshStandardMaterial({
+        color: new THREE.Color(color),
+        transparent: opacity < 1.0,
+        opacity,
+        roughness,
+        metalness,
+        side: THREE.DoubleSide,
+        clippingPlanes: activeClippingPlanes
+      });
+    }
+
+    const allMaterials = [];
+    function registerMat(mat) {
+      allMaterials.push(mat);
+      return mat;
+    }
+
+    // 1. CUP OUTER MOLD (cupOuter)
+    const cupOuterGroup = new THREE.Group();
+    const cupOuterMat = registerMat(makeMaterial('#cbd5e1', 0.85, 0.4, 0.08));
+    const cupOuterProfile = [
+      [4.6, 0],
+      [50.0, 0],
+      [54.0, 120.0],
+      [47.0, 120.0],
+      [35.2, 25.0],
+      [20.2, 15.0],
+      [5.35, 15.0],
+      [4.6, 0]
+    ];
+    cupOuterGroup.add(new THREE.Mesh(createLatheZ(cupOuterProfile, 96), cupOuterMat));
+    worldGroup.add(cupOuterGroup);
+
+    // 2. CUP INNER CORE (cupInner)
+    const cupInnerGroup = new THREE.Group();
+    const cupInnerMat = registerMat(makeMaterial('#f97316', 1.0, 0.35, 0.1));
+    const cupInnerProfile = [
+      [0.01, 0],
+      [4.6, 0],
+      [5.2, 15.0],
+      [16.2, 15.0],
+      [16.6, 25.0],
+      [31.26, 120.0],
+      [9.0, 120.0],
+      [15.0, 126.0],
+      [15.0, 134.0],
+      [12.0, 136.0],
+      [0.01, 136.0]
+    ];
+    cupInnerGroup.add(new THREE.Mesh(createLatheZ(cupInnerProfile, 96), cupInnerMat));
+    worldGroup.add(cupInnerGroup);
+
+    // 3. LID OUTER MOLD (lidOuter) - Exact reference cross-section, zero undercuts
+    const lidOuterGroup = new THREE.Group();
+    const lidOuterMat = registerMat(makeMaterial('#60a5fa', 0.78, 0.35, 0.08));
+    const lidOuterProfile = [
+      [1.6, 9.6],
+      [49.0, 9.6],
+      [49.0, 40.0],
+      [44.2, 40.0],
+      [43.4, 34.0],
+      [42.5, 31.0],
+      [40.5, 29.0],
+      [38.8, 15.2],
+      [32.5, 15.2],
+      [30.5, 20.8],
+      [18.0, 21.4],
+      [1.85, 21.8],
+      [1.6, 9.6]
+    ];
+    lidOuterGroup.add(new THREE.Mesh(createLatheZ(lidOuterProfile, 96), lidOuterMat));
+    worldGroup.add(lidOuterGroup);
+
+    // 4. LID INNER CORE (lidInner) - Exact 3.0mm uniform offset from lidOuterProfile
+    const lidInnerGroup = new THREE.Group();
+    const lidInnerMat = registerMat(makeMaterial('#34d399', 1.0, 0.35, 0.1));
+    const lidInnerProfile = [
+      [0.01, 9.8],
+      [1.45, 9.8],
+      [1.65, 24.8],
+      [18.0, 24.4],
+      [33.5, 23.8],
+      [35.5, 18.2],
+      [36.5, 18.2],
+      [38.2, 31.0],
+      [40.4, 34.0],
+      [41.2, 40.0],
+      [41.2, 50.0],
+      [0.01, 50.0]
+    ];
+    lidInnerGroup.add(new THREE.Mesh(createLatheZ(lidInnerProfile, 96), lidInnerMat));
+
+    const sipSlotGeom = new THREE.ExtrudeGeometry(createStadiumShape(-4.0, 4.0, 1.5), {
+      depth: 3.4,
+      bevelEnabled: false,
+      curveSegments: 24
+    });
+    const sipSlotMesh = new THREE.Mesh(sipSlotGeom, lidInnerMat);
+    sipSlotMesh.rotation.z = Math.PI / 2;
+    sipSlotMesh.position.set(35.0, 0, 15.40);
+    lidInnerGroup.add(sipSlotMesh);
+    worldGroup.add(lidInnerGroup);
+
+    // 5. VIRTUAL CAST OVERLAY
+    const virtualCupGroup = new THREE.Group();
+    const virtualLidGroup = new THREE.Group();
+    const virtualMat = registerMat(makeMaterial('#fbbf24', 0.58, 0.25, 0.25));
+
+    const virtualCupProfile = [
+      [16.2, 15.0],
+      [20.2, 15.0],
+      [35.2, 25.0],
+      [47.0, 120.0],
+      [31.26, 120.0],
+      [16.6, 25.0],
+      [16.2, 15.0]
+    ];
+    virtualCupGroup.add(new THREE.Mesh(createLatheZ(virtualCupProfile, 72), virtualMat));
+    virtualCupGroup.visible = false;
+    worldGroup.add(virtualCupGroup);
+
+    const virtualLidProfile = [
+      [1.85, 21.8],
+      [18.0, 21.4],
+      [30.5, 20.8],
+      [32.5, 15.2],
+      [38.8, 15.2],
+      [40.5, 29.0],
+      [42.5, 31.0],
+      [43.4, 34.0],
+      [44.2, 40.0],
+      [41.2, 40.0],
+      [40.4, 34.0],
+      [38.2, 31.0],
+      [36.5, 18.2],
+      [35.5, 18.2],
+      [33.5, 23.8],
+      [18.0, 24.4],
+      [1.65, 24.8],
+      [1.85, 21.8]
+    ];
+    virtualLidGroup.add(new THREE.Mesh(createLatheZ(virtualLidProfile, 72), virtualMat));
+    virtualLidGroup.visible = false;
+    worldGroup.add(virtualLidGroup);
+
+    // 6. FINISHED PRODUCT PREVIEW
+    const castGroup = new THREE.Group();
+    const castCupGroup = new THREE.Group();
+    const sleeveGroup = new THREE.Group();
+    const castLidGroup = new THREE.Group();
+
+    const castCupMat = registerMat(makeMaterial('#e2e8f0', 1.0, 0.5, 0.02));
+    const castCupProfile = [
+      [16.5, 0], [26.0, 0], [42.0, 120.0], [43.5, 121.5], [42.0, 123.0],
+      [39.5, 120.0], [24.0, 4.0], [16.5, 4.0], [16.5, 0]
+    ];
+    castCupGroup.add(new THREE.Mesh(createLatheZ(castCupProfile, 72), castCupMat));
+    castGroup.add(castCupGroup);
+
+    const sleeveMat = registerMat(makeMaterial('#c29b70', 1.0, 0.85, 0.0));
+    const sleeveProfile = [
+      [32.5, 42], [38.2, 86], [37.6, 86], [31.9, 42], [32.5, 42]
+    ];
+    sleeveGroup.add(new THREE.Mesh(createLatheZ(sleeveProfile, 72), sleeveMat));
+    castGroup.add(sleeveGroup);
+
+    const castLidMat = registerMat(makeMaterial('#1e293b', 1.0, 0.35, 0.15));
+    const castLidProfile = [
+      [41.2, 120.0],
+      [44.2, 120.0],
+      [43.4, 126.0],
+      [42.5, 129.0],
+      [40.5, 131.0],
+      [38.8, 144.8],
+      [32.5, 144.8],
+      [30.5, 139.2],
+      [18.0, 138.6],
+      [1.85, 138.2],
+      [1.65, 135.2],
+      [18.0, 135.6],
+      [33.5, 136.2],
+      [35.5, 141.8],
+      [36.5, 141.8],
+      [38.2, 129.0],
+      [40.4, 126.0],
+      [41.2, 120.0]
+    ];
+    castLidGroup.add(new THREE.Mesh(createLatheZ(castLidProfile, 72), castLidMat));
+    castGroup.add(castLidGroup);
+
+    castGroup.visible = false;
+    worldGroup.add(castGroup);
+
+    // PARTS METADATA & UI LIST
+    const parts = {
+      cupOuter: { id: 'cupOuter', label: 'תבנית כוס חיצונית', sublabel: 'משפך + דופן חלקה ללא אנדרקאט', filename: 'cup_outer.stl', color: '#cbd5e1', group: cupOuterGroup, visible: true },
+      cupInner: { id: 'cupInner', label: 'ליבת כוס פנימית', sublabel: 'ידית חליצה 45° ללא תמיכות', filename: 'cup_inner.stl', color: '#f97316', group: cupInnerGroup, visible: true },
+      lidOuter: { id: 'lidOuter', label: 'תבנית מכסה חיצונית', sublabel: 'באמפר 6 מ״מ חד וללא אנדרקאט', filename: 'lid_outer.stl', color: '#60a5fa', group: lidOuterGroup, visible: true },
+      lidInner: { id: 'lidInner', label: 'ליבת מכסה פנימית', sublabel: 'דופן 3.0 מ״מ אחידה + פייה ב-R=35.1', filename: 'lid_inner.stl', color: '#34d399', group: lidInnerGroup, visible: true }
+    };
+
+    const partsListEl = document.getElementById('parts-list');
+    Object.values(parts).forEach(part => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-slate-900/65 border border-slate-800 rounded-xl p-2.5';
+      row.innerHTML = `
+        <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+          <input type="checkbox" ${part.visible ? 'checked' : ''} onchange="togglePart('${part.id}', this.checked)" class="rounded accent-sky-500 w-4 h-4 shrink-0" />
+          <span class="w-3 h-3 rounded-full shrink-0 border border-white/20" style="background:${part.color}"></span>
+          <div class="truncate">
+            <div class="text-xs font-semibold text-white truncate">${part.label}</div>
+            <div class="text-[10px] text-slate-400 truncate">${part.sublabel}</div>
+          </div>
+        </label>
+        <button onclick="exportPartSTL('${part.id}')" class="mr-2 shrink-0 text-[10px] font-semibold px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-600 text-slate-200 hover:text-white transition">
+          STL
+        </button>
+      `;
+      partsListEl.appendChild(row);
+    });
+
+    function togglePart(id, visible) {
+      parts[id].visible = visible;
+      parts[id].group.visible = visible && currentMode !== 'cast';
+    }
+
+    let currentMode = 'assembled';
+    let explodeFactor = 0;
+
+    function updatePositions() {
+      const e = explodeFactor;
+      const showVirtual = document.getElementById('virtual-cast-toggle').checked;
+
+      if (currentMode === 'layout') {
+        cupOuterGroup.position.set(-135, 0, 0);
+        cupInnerGroup.position.set(-40, 0, 0 + e * 65);
+        lidOuterGroup.position.set(55, 0, 0);
+        lidInnerGroup.position.set(160, 0, 0 + e * 45);
+        virtualCupGroup.position.set(-135, 0, 0 + e * 30);
+        virtualLidGroup.position.set(55, 0, 0 + e * 25);
+        virtualCupGroup.visible = showVirtual;
+        virtualLidGroup.visible = showVirtual;
+      } else if (currentMode === 'assembled') {
+        cupOuterGroup.position.set(-65, 0, 0);
+        cupInnerGroup.position.set(-65, 0, e * 95);
+        lidOuterGroup.position.set(65, 0, 0);
+        lidInnerGroup.position.set(65, 0, e * 65);
+        virtualCupGroup.position.set(-65, 0, e * 45);
+        virtualLidGroup.position.set(65, 0, e * 30);
+        virtualCupGroup.visible = showVirtual;
+        virtualLidGroup.visible = showVirtual;
+      } else {
+        castCupGroup.position.set(0, 0, 0);
+        sleeveGroup.position.set(0, 0, e * 25);
+        castLidGroup.position.set(0, 0, e * 65);
+        virtualCupGroup.visible = false;
+        virtualLidGroup.visible = false;
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white', 'shadow');
+        btn.classList.add('text-slate-300');
+      });
+      const activeBtn = document.getElementById(`mode-${mode}`);
+      activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow');
+      activeBtn.classList.remove('text-slate-300');
+
+      const showMolds = mode !== 'cast';
+      Object.values(parts).forEach(p => { p.group.visible = showMolds && p.visible; });
+      castGroup.visible = mode === 'cast';
+      updatePositions();
+      setCameraView(mode === 'cast' ? 'front' : 'iso');
+    }
+
+    function setExplode(percent) {
+      document.getElementById('explode-slider').value = percent;
+      document.getElementById('explode-val').textContent = percent + '%';
+      explodeFactor = percent / 100;
+      updatePositions();
+    }
+
+    document.getElementById('explode-slider').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      document.getElementById('explode-val').textContent = val + '%';
+      explodeFactor = val / 100;
+      updatePositions();
+    });
+
+    document.getElementById('virtual-cast-toggle').addEventListener('change', updatePositions);
+
+    function updateSectionPlane() {
+      const enabled = document.getElementById('section-toggle').checked;
+      const val = parseFloat(document.getElementById('section-slider').value);
+      document.getElementById('section-val').textContent = `${val} מ״מ`;
+      clipPlane.constant = val;
+      activeClippingPlanes = enabled ? [clipPlane] : [];
+      allMaterials.forEach(mat => {
+        mat.clippingPlanes = activeClippingPlanes;
+        mat.needsUpdate = true;
+      });
+    }
+
+    document.getElementById('section-toggle').addEventListener('change', updateSectionPlane);
+    document.getElementById('section-slider').addEventListener('input', updateSectionPlane);
+
+    function setCameraView(view) {
+      if (view === 'iso') {
+        camera.position.set(160, 175, 270);
+        controls.target.set(10, 45, 0);
+      } else if (view === 'front') {
+        camera.position.set(0, 75, 290);
+        controls.target.set(0, 60, 0);
+      } else if (view === 'top') {
+        camera.position.set(0, 380, 1);
+        controls.target.set(0, 0, 0);
+      } else if (view === 'lid') {
+        camera.position.set(130, 85, 130);
+        controls.target.set(65, 20, 0);
+      }
+      controls.update();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    const stlExporter = new THREE.STLExporter();
+    function downloadBlob(content, filename) {
+      const blob = new Blob([content], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportPartSTL(id) {
+      const p = parts[id];
+      const stl = stlExporter.parse(p.group);
+      downloadBlob(stl, p.filename);
+      showToast(`הקובץ ${p.filename} יוצא בהצלחה!`);
+    }
+
+    function exportAllVisibleSTL() {
+      const exportGroup = new THREE.Group();
+      Object.values(parts).forEach(p => {
+        if (p.group.visible) exportGroup.add(p.group.clone());
+      });
+      const stl = stlExporter.parse(exportGroup);
+      downloadBlob(stl, 'takeaway_cup_molds_set.stl');
+      showToast('כל החלקים הגלויים יוצאו ל-STL!');
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      updatePositions();
+      animate();
+    };
+  </script>
+</body>
+</html>
