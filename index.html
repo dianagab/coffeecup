@@ -523,31 +523,35 @@
     lidCastMesh.position.y = 148;
     castLidGroup.add(lidCastMesh);
 
-    // Visual drinking spout cutout slot on the top bumper channel of the finished lid
-    const spoutHoleGeom = new THREE.CylinderGeometry(2.65, 2.4, 4.2, 24);
-    spoutHoleGeom.scale(1.0, 1.0, 2.3);
+    // Visual flat drinking spout cutout (no protruding "plug" look from side view)
+    const spoutHoleGeom = new THREE.Shape();
+    spoutHoleGeom.absellipse(0, 0, 2.6, 5.8, 0, Math.PI * 2, false, 0);
+    const spoutShapeGeom = new THREE.ShapeGeometry(spoutHoleGeom, 24);
+    spoutShapeGeom.rotateX(-Math.PI / 2);
     const spoutHoleMat = registerMat(new THREE.MeshBasicMaterial({
-      color: '#2a0f04',
+      color: '#1c0a02',
+      transparent: true,
+      opacity: 0.85,
       side: THREE.DoubleSide,
       clippingPlanes: []
     }));
-    const spoutHoleMesh = new THREE.Mesh(spoutHoleGeom, spoutHoleMat);
-    spoutHoleMesh.position.set(41.7, 132.5, 0);
+    const spoutHoleMesh = new THREE.Mesh(spoutShapeGeom, spoutHoleMat);
+    spoutHoleMesh.position.set(41.7, 132.9, 0);
     castLidGroup.add(spoutHoleMesh);
 
-    // Subtle inner rim highlight around the spout cutout
-    const spoutRimGeom = new THREE.TorusGeometry(3.2, 0.35, 10, 24);
-    spoutRimGeom.rotateX(Math.PI / 2);
-    spoutRimGeom.scale(0.9, 1.0, 1.85);
-    const spoutRimMat = registerMat(new THREE.MeshStandardMaterial({
-      color: '#fb923c',
-      emissive: '#f97316',
-      emissiveIntensity: 0.4,
-      roughness: 0.35,
+    // Thin rim outline flush with the lid surface
+    const spoutRimGeom = new THREE.RingGeometry(2.5, 3.0, 24);
+    spoutRimGeom.rotateX(-Math.PI / 2);
+    spoutRimGeom.scale(1.0, 1.0, 2.2);
+    const spoutRimMat = registerMat(new THREE.MeshBasicMaterial({
+      color: '#fdba74',
+      transparent: true,
+      opacity: 0.7,
+      side: THREE.DoubleSide,
       clippingPlanes: []
     }));
     const spoutRimMesh = new THREE.Mesh(spoutRimGeom, spoutRimMat);
-    spoutRimMesh.position.set(41.7, 134.0, 0);
+    spoutRimMesh.position.set(41.7, 132.95, 0);
     castLidGroup.add(spoutRimMesh);
 
     castGroup.add(castCupGroup);
