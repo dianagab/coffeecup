@@ -298,16 +298,68 @@
       return geom;
     }
 
+    // Helper: add subtle fillets (rounded corners) to a 2D [r, z] profile
+    // while keeping centering key pins completely sharp for leak-free sealing.
+    function roundProfile(points, defaultRadius = 0.7, steps = 4, sharpIndices = []) {
+      const result = [];
+      const n = points.length;
+      if (n < 3) return points;
+      const sharpSet = new Set(sharpIndices);
+
+      for (let i = 0; i < n; i++) {
+        const curr = points[i];
+        // Keep axis points (r === 0), endpoints, and designated key-pin corners sharp
+        if (i === 0 || i === n - 1 || curr[0] <= 0.001 || sharpSet.has(i)) {
+          result.push(curr);
+          continue;
+        }
+
+        const prev = points[i - 1];
+        const next = points[i + 1];
+
+        const v1r = prev[0] - curr[0];
+        const v1z = prev[1] - curr[1];
+        const len1 = Math.hypot(v1r, v1z);
+
+        const v2r = next[0] - curr[0];
+        const v2z = next[1] - curr[1];
+        const len2 = Math.hypot(v2r, v2z);
+
+        if (len1 < 0.2 || len2 < 0.2) {
+          result.push(curr);
+          continue;
+        }
+
+        // Clamp fillet radius to max 30% of the shorter adjacent segment so geometry never folds
+        const r = Math.min(defaultRadius, len1 * 0.3, len2 * 0.3);
+        const startR = curr[0] + (v1r / len1) * r;
+        const startZ = curr[1] + (v1z / len1) * r;
+        const endR = curr[0] + (v2r / len2) * r;
+        const endZ = curr[1] + (v2z / len2) * r;
+
+        // Quadratic Bezier interpolation through the original corner point
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const mt = 1 - t;
+          const pr = mt * mt * startR + 2 * mt * t * curr[0] + t * t * endR;
+          const pz = mt * mt * startZ + 2 * mt * t * curr[1] + t * t * endZ;
+          result.push([pr, pz]);
+        }
+      }
+      return result;
+    }
+
     // Main world container
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
     // =========================================================
     // 1. CUP OUTER MOLD (Flat base, smooth wall, wide pouring funnel Z=120..132)
+    //    Centering key socket: R=5.0 (Z=11.5) -> R=5.5 (Z=15.0) — SHARP, parallel taper
     // =========================================================
     const cupOuterGroup = new THREE.Group();
     const cupOuterMat = registerMat(makeMaterial('#e2e8f0', 0.88, 0.45, 0.08));
-    const cupOuterProfile = [
+    const cupOuterProfile = roundProfile([
       [0, 0],
       [42.0, 0],
       [54.0, 120.0],
@@ -315,22 +367,23 @@
       [57.0, 132.0],
       [47.0, 120.0],
       [35.2, 15.0],
-      [5.5, 15.0],
-      [4.9, 11.5],
+      [5.5, 15.0],    // sharp key socket top edge
+      [5.0, 11.5],    // sharp key socket bottom edge
       [0, 11.5]
-    ];
+    ], 1.0, 4, [7, 8]);
     cupOuterGroup.add(new THREE.Mesh(createLatheZ(cupOuterProfile), cupOuterMat));
     worldGroup.add(cupOuterGroup);
 
     // =========================================================
     // 2. CUP INNER CORE (Bulb opening ~2.3° draft, centering pin, 45° grip knob, 6.0mm wall)
+    //    Centering key pin: R=4.85 (Z=12.0) -> R=5.35 (Z=15.0) — exact 0.15mm radial clearance
     // =========================================================
     const cupInnerGroup = new THREE.Group();
     const cupInnerMat = registerMat(makeMaterial('#fb923c', 1.0, 0.45, 0.08));
-    const cupInnerProfile = [
+    const cupInnerProfile = roundProfile([
       [0, 12.0],
-      [5.2, 12.0],
-      [4.6, 15.0],
+      [4.85, 12.0],   // sharp key pin bottom edge (0.15mm clearance)
+      [5.35, 15.0],   // sharp key pin top edge (0.15mm clearance)
       [16.2, 15.0],
       [16.6, 25.0],
       [29.2, 25.0],
@@ -341,16 +394,17 @@
       [28.0, 148.0],
       [28.0, 156.0],
       [0, 156.0]
-    ];
+    ], 1.0, 4, [1, 2]);
     cupInnerGroup.add(new THREE.Mesh(createLatheZ(cupInnerProfile), cupInnerMat));
     worldGroup.add(cupInnerGroup);
 
     // =========================================================
     // 3. LID OUTER MOLD (Scaled to fit cleanly over cup rim R=47.0mm + 0.3mm clearance, zero undercuts)
+    //    Centering key socket: R=1.80 (Z=9.6) -> R=2.05 (Z=21.8) — SHARP, parallel taper
     // =========================================================
     const lidOuterGroup = new THREE.Group();
     const lidOuterMat = registerMat(makeMaterial('#60a5fa', 0.9, 0.45, 0.08));
-    const lidOuterProfile = [
+    const lidOuterProfile = roundProfile([
       [0, 0],
       [55.5, 0],
       [55.5, 40.0],
@@ -362,22 +416,23 @@
       [39.0, 15.2],
       [37.0, 20.8],
       [24.5, 21.4],
-      [1.85, 21.8],
-      [1.6, 9.6],
+      [2.05, 21.8],   // sharp key socket top edge
+      [1.80, 9.6],    // sharp key socket bottom edge
       [0, 9.6]
-    ];
+    ], 0.65, 4, [11, 12]);
     lidOuterGroup.add(new THREE.Mesh(createLatheZ(lidOuterProfile), lidOuterMat));
     worldGroup.add(lidOuterGroup);
 
     // =========================================================
     // 4. LID INNER CORE (Uniform 3.0mm wall, zero overlap, open pour rim)
+    //    Centering key pin: R=1.65 (Z=10.0) -> R=1.90 (Z=24.4) — exact 0.15mm radial clearance
     // =========================================================
     const lidInnerGroup = new THREE.Group();
     const lidInnerMat = registerMat(makeMaterial('#34d399', 1.0, 0.45, 0.08));
-    const lidInnerProfile = [
-      [0, 10.6],
-      [1.5, 10.6],
-      [1.75, 24.4],
+    const lidInnerProfile = roundProfile([
+      [0, 10.0],
+      [1.65, 10.0],   // sharp key pin bottom edge (0.15mm clearance)
+      [1.90, 24.4],   // sharp key pin top edge (0.15mm clearance)
       [24.5, 24.4],
       [40.0, 23.8],
       [42.0, 18.2],
@@ -388,7 +443,7 @@
       [47.3, 40.0],
       [47.3, 48.0],
       [0, 48.0]
-    ];
+    ], 0.65, 4, [1, 2]);
     lidInnerGroup.add(new THREE.Mesh(createLatheZ(lidInnerProfile), lidInnerMat));
 
     // Drinking spout boss connected 100% to green core (R = 41.7, centered in bumper channel)
@@ -405,7 +460,7 @@
     const virtualCastGroup = new THREE.Group();
     const virtualMat = registerMat(makeMaterial('#f59e0b', 0.65, 0.35, 0.15));
 
-    const virtualCupProfile = [
+    const virtualCupProfile = roundProfile([
       [16.2, 15.0],
       [35.2, 15.0],
       [47.0, 120.0],
@@ -413,11 +468,11 @@
       [29.2, 25.0],
       [16.6, 25.0],
       [16.2, 15.0]
-    ];
+    ], 0.9, 4);
     const virtualCupMesh = new THREE.Mesh(createLatheZ(virtualCupProfile), virtualMat);
 
-    const virtualLidProfile = [
-      [1.85, 21.8],
+    const virtualLidProfile = roundProfile([
+      [2.05, 21.8],
       [24.5, 21.4],
       [37.0, 20.8],
       [39.0, 15.2],
@@ -434,9 +489,9 @@
       [42.0, 18.2],
       [40.0, 23.8],
       [24.5, 24.4],
-      [1.75, 24.4],
-      [1.85, 21.8]
-    ];
+      [1.90, 24.4],
+      [2.05, 21.8]
+    ], 0.6, 4);
     const virtualLidMesh = new THREE.Mesh(createLatheZ(virtualLidProfile), virtualMat);
 
     virtualCastGroup.add(virtualCupMesh);
