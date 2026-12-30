@@ -26,7 +26,7 @@
   <aside class="w-full md:w-80 lg:w-96 flex-shrink-0 bg-slate-800/95 border-b md:border-b-0 md:border-l border-slate-700 p-4 overflow-y-auto flex flex-col gap-4 z-10 max-h-[45vh] md:max-h-full">
     <div>
       <h1 class="text-lg font-bold text-white leading-snug">מציג תבניות יציקה לכוס טייק-אוויי</h1>
-      <p class="text-xs text-slate-400 mt-1">ללא אנדרקאטים • הדפסה ללא תמיכות • עובי דופן מכסה 3.0 מ"מ</p>
+      <p class="text-xs text-slate-400 mt-1">ללא אנדרקאטים • דופן כוס 6.0 מ"מ • דופן מכסה 3.0 מ"מ</p>
     </div>
 
     <!-- View Mode -->
@@ -102,7 +102,7 @@
           <span class="w-3 h-3 rounded-full bg-orange-400 inline-block"></span>
           <div>
             <div class="font-medium">ליבת כוס פנימית</div>
-            <div class="text-[10px] text-slate-400">חור נורה 2.3° • ידית 45°</div>
+            <div class="text-[10px] text-slate-400">דופן כוס 6.0 מ"מ • ידית 45°</div>
           </div>
         </label>
         <button data-export="cupInner" class="export-btn px-2.5 py-1 bg-slate-700 hover:bg-blue-600 rounded text-[11px] font-medium transition">STL</button>
@@ -303,26 +303,27 @@
     scene.add(worldGroup);
 
     // =========================================================
-    // 1. CUP OUTER MOLD (Flat bottom, smooth outer wall + wide pouring funnel)
+    // 1. CUP OUTER MOLD (Flat base, smooth wall, wide pouring funnel Z=120..132)
     // =========================================================
     const cupOuterGroup = new THREE.Group();
-    const cupOuterMat = registerMat(makeMaterial('#e2e8f0', 0.92, 0.45, 0.08));
+    const cupOuterMat = registerMat(makeMaterial('#e2e8f0', 0.88, 0.45, 0.08));
     const cupOuterProfile = [
       [0, 0],
-      [56.0, 0],
-      [56.0, 120.0],
-      [62.0, 132.0],
+      [42.0, 0],
+      [54.0, 120.0],
       [60.0, 132.0],
-      [47.3, 120.0],
+      [57.0, 132.0],
       [47.0, 120.0],
       [35.2, 15.0],
-      [0, 15.0]
+      [5.5, 15.0],
+      [4.9, 11.5],
+      [0, 11.5]
     ];
     cupOuterGroup.add(new THREE.Mesh(createLatheZ(cupOuterProfile), cupOuterMat));
     worldGroup.add(cupOuterGroup);
 
     // =========================================================
-    // 2. CUP INNER CORE (Bulb opening ~2.3° draft, centering pin, 45° grip knob)
+    // 2. CUP INNER CORE (Bulb opening ~2.3° draft, centering pin, 45° grip knob, 6.0mm wall)
     // =========================================================
     const cupInnerGroup = new THREE.Group();
     const cupInnerMat = registerMat(makeMaterial('#fb923c', 1.0, 0.45, 0.08));
@@ -332,9 +333,9 @@
       [4.6, 15.0],
       [16.2, 15.0],
       [16.6, 25.0],
-      [32.2, 25.0],
-      [44.0, 120.0],
-      [44.0, 132.0],
+      [29.2, 25.0],
+      [41.0, 120.0],
+      [41.0, 132.0],
       [20.0, 132.0],
       [20.0, 140.0],
       [28.0, 148.0],
@@ -408,8 +409,8 @@
       [16.2, 15.0],
       [35.2, 15.0],
       [47.0, 120.0],
-      [44.0, 120.0],
-      [32.2, 25.0],
+      [41.0, 120.0],
+      [29.2, 25.0],
       [16.6, 25.0],
       [16.2, 15.0]
     ];
