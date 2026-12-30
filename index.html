@@ -392,8 +392,8 @@
     lidInnerGroup.add(new THREE.Mesh(createLatheZ(lidInnerProfile), lidInnerMat));
 
     // Drinking spout boss connected 100% to green core (R = 41.7, centered in bumper channel)
-    const sipSlotGeom = new THREE.CylinderGeometry(2.1, 1.9, 9.5, 24);
-    sipSlotGeom.scale(1.0, 1.0, 2.2);
+    const sipSlotGeom = new THREE.CylinderGeometry(2.6, 2.35, 9.5, 24);
+    sipSlotGeom.scale(1.0, 1.0, 2.3);
     const fixedSlotMesh = new THREE.Mesh(sipSlotGeom, lidInnerMat);
     fixedSlotMesh.position.set(41.7, 20.15, 0);
     lidInnerGroup.add(fixedSlotMesh);
@@ -445,7 +445,7 @@
     worldGroup.add(virtualCastGroup);
 
     // =========================================================
-    // 6. FINISHED CAST PRODUCT (1:1 from molds + paper sleeve)
+    // 6. FINISHED CAST PRODUCT (1:1 from molds: 6.0mm cup wall, NO sleeve, glowing amber-red lid + spout)
     // =========================================================
     const castGroup = new THREE.Group();
     const castCupGroup = new THREE.Group();
@@ -486,30 +486,34 @@
     }));
     castCupGroup.add(new THREE.Mesh(createLatheZ(virtualCupProfile), castCupMat));
 
-    // Paper sleeve fitted snugly around the exact outer wall of the flat-bottomed cast cup (Z = 35..80)
-    const sleeveGroup = new THREE.Group();
-    const sleeveMat = registerMat(makeMaterial('#b8926a', 1.0, 0.88, 0.0));
-    const rOuterAt = (z) => 35.2 + ((47.0 - 35.2) * (z - 15.0)) / 105.0;
-    const sleeveProfile = [
-      [rOuterAt(35) + 0.15, 35],
-      [rOuterAt(80) + 0.15, 80],
-      [rOuterAt(80) + 0.9, 80],
-      [rOuterAt(35) + 0.9, 35],
-      [rOuterAt(35) + 0.15, 35]
-    ];
-    sleeveGroup.add(new THREE.Mesh(createLatheZ(sleeveProfile), sleeveMat));
+    // Small internal LED warm light glow inside the base of the cast cup
+    const ledGlowLight = new THREE.PointLight(0xff8c2b, 1.8, 180, 1.6);
+    ledGlowLight.position.set(0, 32, 0);
+    castCupGroup.add(ledGlowLight);
 
-    // Finished translucent cloudy amber bio-plastic lid (flipped upside down to sit on top of the cup rim)
+    const ledBulbGeom = new THREE.CylinderGeometry(14, 14, 6, 32);
+    const ledBulbMat = registerMat(new THREE.MeshStandardMaterial({
+      color: '#334155',
+      emissive: '#ffaa44',
+      emissiveIntensity: 0.6,
+      roughness: 0.4,
+      clippingPlanes: []
+    }));
+    const ledBulbMesh = new THREE.Mesh(ledBulbGeom, ledBulbMat);
+    ledBulbMesh.position.set(0, 18, 0);
+    castCupGroup.add(ledBulbMesh);
+
+    // Finished translucent amber-red bio-plastic lid (flipped upside down to sit on top of the cup rim)
     const castLidGroup = new THREE.Group();
     const castLidMat = registerMat(new THREE.MeshPhysicalMaterial({
-      color: '#d97706',
-      emissive: '#78350f',
-      emissiveIntensity: 0.12,
-      roughness: 0.38,
+      color: '#c2410c',
+      emissive: '#ea580c',
+      emissiveIntensity: 0.35,
+      roughness: 0.34,
       metalness: 0.0,
       transparent: true,
-      opacity: 0.62,
-      transmission: 0.35,
+      opacity: 0.72,
+      transmission: 0.3,
       thickness: 3.0,
       side: THREE.DoubleSide,
       clippingPlanes: []
@@ -519,8 +523,34 @@
     lidCastMesh.position.y = 148;
     castLidGroup.add(lidCastMesh);
 
+    // Visual drinking spout cutout slot on the top bumper channel of the finished lid
+    const spoutHoleGeom = new THREE.CylinderGeometry(2.65, 2.4, 4.2, 24);
+    spoutHoleGeom.scale(1.0, 1.0, 2.3);
+    const spoutHoleMat = registerMat(new THREE.MeshBasicMaterial({
+      color: '#2a0f04',
+      side: THREE.DoubleSide,
+      clippingPlanes: []
+    }));
+    const spoutHoleMesh = new THREE.Mesh(spoutHoleGeom, spoutHoleMat);
+    spoutHoleMesh.position.set(41.7, 132.5, 0);
+    castLidGroup.add(spoutHoleMesh);
+
+    // Subtle inner rim highlight around the spout cutout
+    const spoutRimGeom = new THREE.TorusGeometry(3.2, 0.35, 10, 24);
+    spoutRimGeom.rotateX(Math.PI / 2);
+    spoutRimGeom.scale(0.9, 1.0, 1.85);
+    const spoutRimMat = registerMat(new THREE.MeshStandardMaterial({
+      color: '#fb923c',
+      emissive: '#f97316',
+      emissiveIntensity: 0.4,
+      roughness: 0.35,
+      clippingPlanes: []
+    }));
+    const spoutRimMesh = new THREE.Mesh(spoutRimGeom, spoutRimMat);
+    spoutRimMesh.position.set(41.7, 134.0, 0);
+    castLidGroup.add(spoutRimMesh);
+
     castGroup.add(castCupGroup);
-    castGroup.add(sleeveGroup);
     castGroup.add(castLidGroup);
     castGroup.visible = false;
     worldGroup.add(castGroup);
@@ -569,7 +599,6 @@
         castGroup.visible = true;
 
         castCupGroup.position.set(0, -15, 0);
-        sleeveGroup.position.set(0, -15 + e * 40, 0);
         castLidGroup.position.set(0, -15 + e * 55, 0);
       }
     }
@@ -663,18 +692,6 @@
     });
     galleryModal.addEventListener('click', (e) => {
       if (e.target === galleryModal) galleryModal.classList.add('hidden');
-    });
-    document.querySelectorAll('.gallery-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const angle = tab.dataset.angle;
-        document.querySelectorAll('.gallery-tab').forEach(t => {
-          t.className = t === tab
-            ? 'gallery-tab px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white transition'
-            : 'gallery-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
-        });
-        document.querySelectorAll('.gallery-panel').forEach(p => p.classList.add('hidden'));
-        document.getElementById('gallery-panel-' + angle).classList.remove('hidden');
-      });
     });
 
     // Animation loop
