@@ -228,15 +228,16 @@
     scene.add(worldGroup);
 
     // =========================================================
-    // 1. CUP OUTER MOLD (Flat bottom, smooth outer wall + pouring funnel)
+    // 1. CUP OUTER MOLD (Flat bottom, smooth outer wall + wide pouring funnel)
     // =========================================================
     const cupOuterGroup = new THREE.Group();
     const cupOuterMat = registerMat(makeMaterial('#e2e8f0', 0.92, 0.45, 0.08));
     const cupOuterProfile = [
       [0, 0],
       [56.0, 0],
-      [56.0, 132.0],
-      [55.0, 132.0],
+      [56.0, 120.0],
+      [62.0, 132.0],
+      [60.0, 132.0],
       [47.3, 120.0],
       [47.0, 120.0],
       [35.2, 15.0],
@@ -258,9 +259,12 @@
       [16.6, 25.0],
       [32.2, 25.0],
       [44.0, 120.0],
-      [44.0, 135.5],
-      [28.5, 120.0],
-      [0, 120.0]
+      [44.0, 132.0],
+      [20.0, 132.0],
+      [20.0, 140.0],
+      [28.0, 148.0],
+      [28.0, 156.0],
+      [0, 156.0]
     ];
     cupInnerGroup.add(new THREE.Mesh(createLatheZ(cupInnerProfile), cupInnerMat));
     worldGroup.add(cupInnerGroup);
@@ -369,12 +373,46 @@
     // =========================================================
     const castGroup = new THREE.Group();
     const castCupGroup = new THREE.Group();
-    const castCupMat = registerMat(makeMaterial('#f1f5f9', 1.0, 0.72, 0.02));
+
+    // Procedural sand bio-composite texture (subtle granular speckles)
+    function createSandTexture() {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c8b698';
+      ctx.fillRect(0, 0, size, size);
+      for (let i = 0; i < 9000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const shade = Math.random();
+        if (shade < 0.33) ctx.fillStyle = 'rgba(130, 108, 82, 0.35)';
+        else if (shade < 0.66) ctx.fillStyle = 'rgba(225, 212, 186, 0.35)';
+        else ctx.fillStyle = 'rgba(92, 74, 54, 0.25)';
+        const r = 0.6 + Math.random() * 1.4;
+        ctx.fillRect(x, y, r, r);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    const sandTex = createSandTexture();
+    const castCupMat = registerMat(new THREE.MeshStandardMaterial({
+      map: sandTex,
+      roughness: 0.92,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+      clippingPlanes: []
+    }));
     castCupGroup.add(new THREE.Mesh(createLatheZ(virtualCupProfile), castCupMat));
 
     // Paper sleeve fitted snugly around the exact outer wall of the flat-bottomed cast cup (Z = 35..80)
     const sleeveGroup = new THREE.Group();
-    const sleeveMat = registerMat(makeMaterial('#c29b70', 1.0, 0.85, 0.0));
+    const sleeveMat = registerMat(makeMaterial('#b8926a', 1.0, 0.88, 0.0));
     const rOuterAt = (z) => 35.2 + ((47.0 - 35.2) * (z - 15.0)) / 105.0;
     const sleeveProfile = [
       [rOuterAt(35) + 0.15, 35],
@@ -385,9 +423,21 @@
     ];
     sleeveGroup.add(new THREE.Mesh(createLatheZ(sleeveProfile), sleeveMat));
 
-    // Finished black lid (flipped upside down to sit on top of the cup rim)
+    // Finished translucent cloudy amber bio-plastic lid (flipped upside down to sit on top of the cup rim)
     const castLidGroup = new THREE.Group();
-    const castLidMat = registerMat(makeMaterial('#1e293b', 1.0, 0.55, 0.05));
+    const castLidMat = registerMat(new THREE.MeshPhysicalMaterial({
+      color: '#d97706',
+      emissive: '#78350f',
+      emissiveIntensity: 0.12,
+      roughness: 0.38,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.62,
+      transmission: 0.35,
+      thickness: 3.0,
+      side: THREE.DoubleSide,
+      clippingPlanes: []
+    }));
     const lidCastMesh = new THREE.Mesh(createLatheZ(virtualLidProfile), castLidMat);
     lidCastMesh.rotation.x = Math.PI;
     lidCastMesh.position.y = 148;
