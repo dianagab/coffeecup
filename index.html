@@ -74,6 +74,12 @@
       <p class="text-[11px] text-amber-200/70 mt-1">מציג את החומר הזהוב שממלא את הרווח שבין התבנית החיצונית לליבה הפנימית (מומלץ עם חתך).</p>
     </div>
 
+    <!-- Product Render Gallery Button -->
+    <button id="btn-open-gallery" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-l from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-bold shadow-lg shadow-amber-900/40 border border-amber-400/40 flex items-center justify-center gap-2 transition">
+      <span>📸</span>
+      <span>גלריית הדמיית מוצר (3 זוויות)</span>
+    </button>
+
     <!-- Parts & STL Export -->
     <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/70 flex flex-col gap-2">
       <div class="text-xs font-semibold text-slate-300 mb-1">חלקי התבנית וייצוא STL</div>
@@ -129,6 +135,47 @@
 
     <!-- Status / Info message box (no alert) -->
     <div id="status-box" class="hidden text-xs p-2.5 rounded-lg bg-emerald-900/50 border border-emerald-600/60 text-emerald-200 text-center"></div>
+
+    <!-- PLA 3D Print Settings Panel -->
+    <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700/70 flex flex-col gap-2 text-[11px] text-slate-300">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-white">🖨️ הגדרות הדפסה (PLA)</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 border border-emerald-700/50">ללא תמיכות</span>
+      </div>
+
+      <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/60 space-y-0.5">
+        <div class="font-semibold text-slate-100">בסיס משותף לכולם:</div>
+        <div>• חומר: <span class="text-blue-300">PLA</span> | Brim: <span class="text-blue-300">5 מ"מ</span> | תמיכות: <span class="text-emerald-300">כבוי</span></div>
+        <div>• כיוון: ישר על הבסיס הרחב (Z = 0), להדפיס בנפרד</div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-1.5">
+        <div class="bg-slate-800/60 p-2 rounded-lg border border-slate-700/50">
+          <div class="font-semibold text-slate-200">⚪ cupOuter.stl (תבנית כוס)</div>
+          <div class="text-slate-400">שכבה 0.16 מ"מ • 4 דפנות • מילוי 20% Gyroid • 5 תחתית/עליון</div>
+        </div>
+
+        <div class="bg-slate-800/60 p-2 rounded-lg border border-slate-700/50">
+          <div class="font-semibold text-orange-300">🟠 cupInner.stl (ליבת כוס)</div>
+          <div class="text-slate-400">שכבה 0.16 מ"מ • 4 דפנות • מילוי 25% Gyroid • 5 תחתית / 6 עליון</div>
+        </div>
+
+        <div class="bg-slate-800/60 p-2 rounded-lg border border-slate-700/50">
+          <div class="font-semibold text-blue-300">🔵 lidOuter.stl (תבנית מכסה)</div>
+          <div class="text-slate-400">שכבה 0.12–0.16 מ"מ • 4 דפנות • מילוי 20% Gyroid • 5 תחתית/עליון</div>
+        </div>
+
+        <div class="bg-slate-800/60 p-2 rounded-lg border border-slate-700/50">
+          <div class="font-semibold text-emerald-300">🟢 lidInner.stl (ליבת מכסה)</div>
+          <div class="text-slate-400">שכבה 0.12–0.16 מ"מ • 4 דפנות • מילוי 20% Gyroid • 5 תחתית/עליון</div>
+        </div>
+      </div>
+
+      <div class="bg-amber-950/30 p-2 rounded-lg border border-amber-700/40 text-amber-200/90 leading-relaxed">
+        <div class="font-semibold text-amber-300">💡 טיפ ליציקה חמה ב-PLA:</div>
+        לקרר את תבניות המכסה במקרר/מקפיא לפני המזיגה, למרוח שכבה דקה של חומר הפרדה (שמן/וזלין/סיליקון), ולמזוג בזרימה מהירה ורציפה.
+      </div>
+    </div>
   </aside>
 
   <!-- 3D Viewport -->
@@ -137,6 +184,34 @@
       גרירה לסיבוב • גלגלת לזום • קליק ימני להזזה
     </div>
   </main>
+
+  <!-- Product Gallery Modal -->
+  <div id="gallery-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">📸 הדמיית המוצר המוגמר (ללא חבק)</h2>
+          <p class="text-xs text-slate-400">ביו-קומפוזיט חול • מכסה ביו-פלסטיק ענברי-אדמדם זוהר • תאורת LED על סוללות</p>
+        </div>
+        <button id="btn-close-gallery" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">סגור ✕</button>
+      </div>
+
+      <!-- Photorealistic 3-Angle Render Image -->
+      <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 flex flex-col items-center gap-3">
+        <img
+          src="watermarked_img_17317949612611947561.jpg"
+          alt="הדמיית המוצר המוגמר - מבט חזית, מבט מלמטה ומבט מלמעלה"
+          class="w-full h-auto rounded-lg object-contain shadow-lg"
+          onerror="this.classList.add('hidden'); document.getElementById('gallery-img-fallback').classList.remove('hidden');"
+        />
+        <div id="gallery-img-fallback" class="hidden text-center text-xs text-amber-200 bg-amber-950/40 border border-amber-700/50 rounded-lg p-4">
+          כדי שהתמונה תוצג גם באתר (GitHub / Vercel), שמרי את התמונה באותה תיקייה של <code class="font-mono text-amber-300">index.html</code> בשם:
+          <div class="font-mono text-amber-300 mt-1">watermarked_img_17317949612611947561.jpg</div>
+        </div>
+        <p class="text-xs text-slate-300 text-center">מימין לשמאל: מבט מלמעלה • מבט מלמטה (מודול LED וסוללה) • מבט חזית (ללא חבק).</p>
+      </div>
+    </div>
+  </div>
 
   <script>
     // Safe status notification (never use alert)
@@ -576,6 +651,30 @@
       renderer.setSize(w, h, false);
     }
     window.addEventListener('resize', resizeRenderer);
+
+    // Gallery Modal Controls
+    const galleryModal = document.getElementById('gallery-modal');
+    document.getElementById('btn-open-gallery').addEventListener('click', () => {
+      galleryModal.classList.remove('hidden');
+    });
+    document.getElementById('btn-close-gallery').addEventListener('click', () => {
+      galleryModal.classList.add('hidden');
+    });
+    galleryModal.addEventListener('click', (e) => {
+      if (e.target === galleryModal) galleryModal.classList.add('hidden');
+    });
+    document.querySelectorAll('.gallery-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const angle = tab.dataset.angle;
+        document.querySelectorAll('.gallery-tab').forEach(t => {
+          t.className = t === tab
+            ? 'gallery-tab px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white transition'
+            : 'gallery-tab px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
+        });
+        document.querySelectorAll('.gallery-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('gallery-panel-' + angle).classList.remove('hidden');
+      });
+    });
 
     // Animation loop
     function animate() {
